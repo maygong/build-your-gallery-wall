@@ -386,6 +386,8 @@ function norm(o){
  return w;
 }
 function applyData(list,settings){
+ /* saved docs arrive frozen (read-only) from claude's db: work on a deep, editable copy */
+ list=JSON.parse(JSON.stringify(list||[]));settings=settings?JSON.parse(JSON.stringify(settings)):null;
  if(settings){S={...S,...settings,custom:Array.isArray(settings.custom)?settings.custom:[]};if(settings.v!==2){S.units='in';S.v=2}}
  walls=list.map(norm);
  if(!walls.length)walls=[newWall(1)];
