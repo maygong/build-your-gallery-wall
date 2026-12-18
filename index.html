@@ -542,7 +542,7 @@ function paneFrames(){
  const groups={};allP().forEach(p=>(groups[p.g]??=[]).push(p));
  const w=cur(),u=U();
  return `<h2>Frames</h2>
- <p class="hint">Drag a size onto the wall, or click it. Then click any frame on the wall to add a picture, crop it and adjust it. Sizes are the print each frame holds.</p>
+ <p class="hint">Drag a frame onto the wall.</p>
  <div class="row2"><label>New frame finish<select id="dfin" data-act="dfin">${finOpts(S.fin)}</select></label><label>Moulding<select id="dm" data-act="dm">${mouldOpts(S.m)}</select></label></div>
  <div class="row2"><label>Gap between frames<input id="w_gap" type="number" inputmode="decimal" min="0" step="${u==='in'?.25:.5}" value="${toU(w.gap)}" data-act="w_gap"></label><label class="chk" style="align-self:end"><input type="checkbox" id="w_snap" data-act="w_snap"${w.snap?' checked':''}> Snap</label></div>
  ${['My sizes','Standard','Square'].filter(g=>groups[g]).map(g=>`<h3>${g}</h3><div class="lib">${groups[g].map(libItem).join('')}</div>`).join('')}
