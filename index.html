@@ -59,6 +59,8 @@ h1{font:540 26px/1.1 var(--font-body);margin:0;letter-spacing:-.26px;flex:none}
 #walls button{flex:none;background:transparent;font-weight:480;letter-spacing:-.1px}
 #walls button:hover{background:var(--glass-dark)}
 #walls button[aria-current=true]{background:var(--accent);color:var(--accent-on)}
+#walls button[aria-current=true]{cursor:text}
+#walls .wname{flex:none;width:auto;min-height:40px;padding:0 18px;border-radius:var(--radius-sm);box-shadow:var(--elev-ring);font-weight:480;letter-spacing:-.1px}
 .hd-r{display:flex;align-items:center;gap:8px;flex:none}
 .seg{display:inline-flex;gap:4px;padding:4px;border-radius:var(--radius-sm);background:var(--glass-dark)}
 .seg button{min-height:32px;padding:4px 14px 6px;background:transparent;min-width:44px}
@@ -442,7 +444,7 @@ async function setWallPhoto(file){
 function render(){renderHeader();drawStage();renderSide();if(popId&&selF()&&!inSetup())renderPop();else closePop();undoBtns()}
 function renderHeader(){
  const w=cur(),su=inSetup();
- $('#walls').innerHTML=sorted().map(x=>`<button data-w="${esc(x.id)}" aria-current="${x.id===w.id}">${esc(x.name)}</button>`).join('')+'<button data-w="+" class="ghost">Add wall</button>';
+ $('#walls').innerHTML=sorted().map(x=>`<button data-w="${esc(x.id)}" aria-current="${x.id===w.id}"${x.id===w.id?' aria-description="Tap to rename"':''}>${esc(x.name)}</button>`).join('')+'<button data-w="+" class="ghost">Add wall</button>';
  $('#laysel').innerHTML=w.layouts.map(l=>`<option value="${esc(l.id)}"${l.id===w.cur?' selected':''}>${esc(l.name)}</option>`).join('');
  $('#l_del').disabled=w.layouts.length<2;
  $('#laygrp').hidden=su;$('#editwall').hidden=su;
@@ -657,7 +659,17 @@ async function act(a,t,ev){
 }
 
 /* ---------- header & layout bar ---------- */
+function renameWall(b){
+ const w=cur(),i=document.createElement('input');let done=false;
+ i.className='wname';i.value=w.name;i.setAttribute('aria-label','Wall name');i.size=Math.max(4,w.name.length+1);
+ b.replaceWith(i);i.focus();i.select();
+ const end=ok=>{if(done)return;done=true;const n=i.value.trim();if(ok&&n&&n!==w.name)editW(x=>{x.name=n});renderHeader()};
+ i.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();end(true)}else if(e.key==='Escape'){e.preventDefault();end(false)}});
+ i.addEventListener('input',()=>{i.size=Math.max(4,i.value.length+1)});
+ i.addEventListener('blur',()=>end(true));
+}
 $('#walls').addEventListener('click',e=>{const b=e.target.closest('button[data-w]');if(!b||mode==='loading')return;
+ if(b.dataset.w!=='+'&&b.dataset.w===cur().id){renameWall(b);return}
  closePop();sel=null;setupOn=false;
  if(b.dataset.w==='+'){const n=Math.max(0,...walls.map(w=>w.order))+1,w=newWall(walls.length+1);w.order=n;walls.push(w);wid=w.id;save(w.id)}
  else wid=b.dataset.w;
