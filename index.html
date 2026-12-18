@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Gallery wall</title>
-<meta name="claude:search" content="A gallery wall planner: set up a wall from a straight-on photo and its real width, then drag true-to-scale picture frames in standard inch sizes onto it. Click any frame to upload an image, crop it by dragging and zooming, and change size, finish and mat. It snaps frames to even gaps and flags overlaps and low-resolution prints. Also called a salon wall or frame layout mockup tool.">
+<meta name="claude:search" content="A gallery wall planner: set up a wall from a straight-on photo and its real width, then drag true-to-scale picture frames in standard inch sizes onto it. Click any frame to upload an image, crop it by dragging and zooming, and change size, finish and mat. It snaps frames to even gaps, flags overlaps and low-resolution prints, and has a Resources panel linking to a print lab and free public-domain art collections. Also called a salon wall or frame layout mockup tool.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -188,6 +188,32 @@ dialog::backdrop{background:rgba(17,17,17,.55)}
 dialog h2{margin:0 0 8px;font:800 26px/1.15 var(--font-body);text-transform:lowercase}
 dialog p{margin:0 0 14px;color:var(--muted)}
 dialog .btns{justify-content:flex-end;margin-top:18px}
+/* Narrow windows: wall tabs drop to their own row so they never get squeezed out */
+@media (max-width:1180px){
+ header{flex-wrap:wrap;row-gap:10px;column-gap:8px}.hd-r{display:contents}
+ h1{order:0}#resbtn{order:1;margin-left:auto}header::after{content:"";order:2;flex-basis:100%}
+ #walls{order:3;flex:1 1 0}#undo,#redo,#units,#status{order:4}#status{min-width:0}}
+/* Resources panel: opens from the top-right corner */
+#resbtn{background:var(--yellow);border-color:var(--fg)}
+#resbtn:hover{background:#fff}
+#res{margin:70px 20px auto auto;width:min(500px,calc(100% - 32px));max-height:calc(100vh - 90px);overflow:auto;padding:20px 22px 22px}
+#res .hd{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-bottom:12px;border-bottom:var(--rule)}
+#res .hd h2{margin:0}
+#res .hd button{min-height:40px;width:40px;padding:0;font-size:20px;line-height:1;border-radius:50%;border:0;background:var(--red);color:#fff}
+#res h3{display:flex;align-items:center;gap:8px;margin:18px 0 10px;font:700 12px/1 var(--font-body);letter-spacing:.14em;text-transform:uppercase}
+#res h3::before{content:"";width:10px;height:10px;background:var(--red);flex:none}
+#res h3.art::before{background:var(--blue)}
+#res ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+#res a{display:block;padding:11px 14px 12px;border:var(--rule);background:#fff;color:var(--fg);text-decoration:none;transition:background-color var(--motion-fast) var(--ease-standard),box-shadow var(--motion-fast) var(--ease-standard)}
+#res a:hover{background:var(--yellow);box-shadow:4px 4px 0 #111}
+#res a b{font-size:17px;font-weight:700}
+#res a b::after{content:" ↗";font-weight:500}
+#res .lic{display:inline-block;margin-left:8px;padding:3px 6px;font:700 10px/1 var(--font-body);letter-spacing:.1em;text-transform:uppercase;vertical-align:2px;background:var(--blue);color:#fff}
+#res .lic.free{background:#fff;color:#111;box-shadow:inset 0 0 0 1.5px #111}
+#res .lic.print{background:var(--red)}
+#res .what{display:block;margin-top:3px;font-size:15px;line-height:1.35;color:var(--muted)}
+#res a:hover .what{color:#111}
+#res .note{margin:16px 0 0;font-size:14px;color:var(--muted)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}button:active{transform:none}}
 </style>
 </head>
@@ -200,6 +226,7 @@ dialog .btns{justify-content:flex-end;margin-top:18px}
   <button id="redo" class="ghost" disabled>Redo</button>
   <div class="seg" id="units" role="group" aria-label="Units"><button data-u="in">in</button><button data-u="cm">cm</button></div>
   <span id="status" role="status">Loading your walls…</span>
+  <button id="resbtn" aria-haspopup="dialog" aria-controls="res">Resources</button>
  </div>
 </header>
 <div id="banner" hidden></div>
@@ -237,6 +264,27 @@ dialog .btns{justify-content:flex-end;margin-top:18px}
   <input id="dlgI" aria-label="Name">
   <div class="btns"><button type="button" class="ghost" id="dlgNo">Cancel</button><button value="ok" class="pri" id="dlgOk">OK</button></div>
  </form>
+</dialog>
+<dialog id="res" aria-labelledby="resT">
+ <div class="hd"><h2 id="resT">Resources</h2><button type="button" id="resX" aria-label="Close resources">×</button></div>
+ <h3>Print your pictures</h3>
+ <ul>
+  <li><a href="https://www.mpix.com/" rel="noopener"><b>Mpix</b><span class="lic print">Print lab</span><span class="what">Professional photo prints, plus canvas, metal and framed prints, in standard frame sizes.</span></a></li>
+ </ul>
+ <h3 class="art">Free art to print</h3>
+ <ul>
+  <li><a href="https://pdimagearchive.org/galleries/centuries/20th-century/random/desc" rel="noopener"><b>Public Domain Image Archive</b><span class="lic ">Public domain</span><span class="what">Hand-picked out-of-copyright paintings, prints, posters, photos and book illustrations, browsable by century.</span></a></li>
+  <li><a href="https://www.rawpixel.com/category/53/public-domain" rel="noopener"><b>rawpixel</b><span class="lic ">CC0</span><span class="what">Vintage botanical and animal plates, Japanese woodblock prints, ornament and classic paintings. Free account for full-size files.</span></a></li>
+  <li><a href="https://www.metmuseum.org/art/collection/search?showOnly=openAccess" rel="noopener"><b>The Met</b><span class="lic ">CC0</span><span class="what">Over 260,000 open-access images: paintings, prints, photographs and objects from every era and culture.</span></a></li>
+  <li><a href="https://www.artic.edu/collection?is_public_domain=1" rel="noopener"><b>Art Institute of Chicago</b><span class="lic ">CC0</span><span class="what">Impressionist and modern masterpieces, Japanese prints and vintage posters.</span></a></li>
+  <li><a href="https://www.rijksmuseum.nl/en/collection" rel="noopener"><b>Rijksmuseum</b><span class="lic ">Public domain</span><span class="what">Dutch Golden Age paintings (Rembrandt, Vermeer), prints and drawings, in very high resolution.</span></a></li>
+  <li><a href="https://www.nga.gov/artworks/free-images-and-open-access" rel="noopener"><b>National Gallery of Art</b><span class="lic ">Open access</span><span class="what">60,000+ free images of American and European paintings, drawings and photographs.</span></a></li>
+  <li><a href="https://www.clevelandart.org/open-access" rel="noopener"><b>Cleveland Museum of Art</b><span class="lic ">CC0</span><span class="what">Public-domain works from across world art: Asian scrolls and screens, Old Masters, early modern.</span></a></li>
+  <li><a href="https://www.loc.gov/free-to-use/" rel="noopener"><b>Library of Congress</b><span class="lic ">Free to use</span><span class="what">Vintage travel posters, maps, historical photographs and prints, in themed sets.</span></a></li>
+  <li><a href="https://www.flickr.com/photos/biodivlibrary/albums" rel="noopener"><b>Biodiversity Heritage Library</b><span class="lic ">Mostly public domain</span><span class="what">Scientific illustrations of plants, birds, insects and sea life from old natural-history books.</span></a></li>
+  <li><a href="https://unsplash.com/" rel="noopener"><b>Unsplash</b><span class="lic free">Free licence</span><span class="what">Modern photography: landscapes, architecture, abstract and still life. Free to print, not to resell as is.</span></a></li>
+ </ul>
+ <p class="note">Check each picture's licence before selling prints. For a sharp print, use an image with about 300 pixels per inch of print size; the frame editor warns you when a picture is too small.</p>
 </dialog>
 <div id="toast" role="status"></div>
 <input type="file" accept="image/*" id="fileArt" hidden>
@@ -778,6 +826,10 @@ function ask(title,{value=null,ok='OK',danger=false,text=''}={}){
   d.showModal();if(value!=null)inp.select()});
 }
 $('#dlgNo').addEventListener('click',()=>$('#dlg').close(''));
+/* resources panel */
+$('#resbtn').addEventListener('click',()=>$('#res').showModal());
+$('#resX').addEventListener('click',()=>$('#res').close());
+$('#res').addEventListener('click',e=>{const d=e.currentTarget,r=d.getBoundingClientRect();if(e.target===d&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom))d.close()}); /* click on the backdrop closes it */
 let toastT;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),3800)}
 
 /* ---------- export for Markdown ---------- */
