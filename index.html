@@ -277,6 +277,8 @@ const fmt=cm=>U()==='in'?rq(cm/IN)+'″':r1(cm)+' cm';
 const sz=(w,h)=>U()==='in'?`${rq(w/IN)}×${rq(h/IN)}″`:`${r1(w)}×${r1(h)} cm`;
 const toU=cm=>U()==='in'?Math.round(cm/IN*100)/100:r1(cm);
 const fromU=v=>U()==='in'?v*IN:v;
+const eyeH=w=>w.eyeH??58*IN; /* eye-level height in cm, from the floor; default 58 in */
+const lenU=cm=>U()==='in'?toU(cm)+'″':toU(cm)+' cm';
 const money=x=>x.toLocaleString(undefined,{minimumFractionDigits:x%1?2:0,maximumFractionDigits:2});
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 
@@ -402,7 +404,7 @@ function applyData(list,settings){
 function mkFrame(p){return{id:'f-'+rid(),w:p.w,h:p.h,m:p.m??S.m,fin:p.fin??S.fin,mat:p.mat?{...p.mat}:null,img:null,fit:'cover',cx:50,cy:50,z:1,price:p.price??null,tag:'',name:p.n||'',x:0,top:150}}
 function freeSpot(W,H){
  const w=cur(),g=w.gap,fs=layout().frames.map(rect);
- const lo=w.K!=null?G.keep+g+H:H,tx=w.width/2-W/2,tt=148+H/2,c=[];
+ const lo=w.K!=null?G.keep+g+H:H,tx=w.width/2-W/2,tt=eyeH(w)+H/2,c=[];
  for(let t=G.ceil;t>=lo;t-=2.5)for(let x=0;x+W<=w.width;x+=2.5)c.push({x,t});
  c.sort((a,b)=>Math.hypot(a.x-tx,a.t-tt)-Math.hypot(b.x-tx,b.t-tt));
  for(const s of c){const r={x:s.x-g/2,r:s.x+W+g/2,t:s.t+g/2,b:s.t-H-g/2};if(!fs.some(b=>r.x<b.r&&r.r>b.x&&r.b<b.t&&r.t>b.b))return s}
@@ -420,7 +422,7 @@ function snapPos(f,x,t,free){
  const cx=[[0,0],[w.width-W,w.width],[w.width/2-W/2,w.width/2]],cy=[[H,0]];
  if(G.hasCeil)cy.push([G.ceil,G.ceil]);
  if(w.K!=null)cy.push([G.keep+g+H,G.keep]);
- if(w.eye)cy.push([148+H/2,148]);
+ if(w.eye){const e=eyeH(w);cy.push([e+H/2,e])}
  fs.forEach(o=>{const b=rect(o);
   cx.push([b.x-g-W,b.x],[b.r+g,b.r],[b.x,b.x],[b.r-W,b.r],[b.x+b.W/2-W/2,b.x+b.W/2]);
   cy.push([b.t,b.t],[b.b+H,b.b],[b.b-g,b.b],[b.t+g+H,b.t],[b.t-b.H/2+H/2,b.t-b.H/2])});
@@ -472,8 +474,8 @@ function drawStage(){
  if(w.kind==='photo'&&w.photo){bg.className='ph';bg.style.backgroundImage=cssUrl(imgUrl(w.photo))}
  else{bg.className='blank';bg.style.backgroundImage='';bg.style.setProperty('--wall',w.color);bg.style.setProperty('--fl',(1-G.F)*100+'%')}
  $('#dimL').style.width=G.L*SW+'px';$('#dimR').style.width=(1-G.R)*SW+'px';
- const eye=$('#eye');eye.hidden=!w.eye;eye.style.top=Y(148)+'px';
- eye.querySelector('span').textContent=U()==='in'?'Eye level 58″':'Eye level 148 cm';
+ const eye=$('#eye');eye.hidden=!w.eye;eye.style.top=Y(eyeH(w))+'px';
+ eye.querySelector('span').textContent='Eye level '+lenU(eyeH(w));
  drawFrames();drawCalib();
 }
 function place(el,f){const o=outer(f);el.style.left=X(f.x)+'px';el.style.top=Y(f.top)+'px';el.style.width=o.W*k+'px';el.style.height=o.H*k+'px'}
@@ -527,7 +529,8 @@ function paneSetup(){
   <label class="chk"><input type="checkbox" id="w_k" data-act="w_k"${w.K!=null?' checked':''}> Mark furniture below (frames stay above it)</label>
  </div>
  <div class="step"><h3>3. Guides</h3>
-  <label class="chk"><input type="checkbox" id="w_eye" data-act="w_eye"${w.eye?' checked':''}> Show eye level (58″, 148 cm)</label>
+  <div class="row2"><label>Eye level height<input id="w_eyeh" type="number" inputmode="decimal" min="0" step="${u==='in'?.5:1}" value="${toU(eyeH(w))}" data-act="w_eyeh"></label><label class="chk" style="align-self:end"><input type="checkbox" id="w_eye" data-act="w_eye"${w.eye?' checked':''}> Show</label></div>
+  <p class="hint">Measured from the floor. Galleries hang the centre of the art at about 57–60″ (145–152 cm).</p>
  </div>
  <button class="pri" data-act="done"${canGo?'':' disabled'} style="min-height:48px">${w.ready?'Done':'Start placing frames'}</button>
  <h3>This wall</h3>
@@ -545,6 +548,7 @@ function paneFrames(){
  <p class="hint">Drag a frame onto the wall.</p>
  <div class="row2"><label>New frame finish<select id="dfin" data-act="dfin">${finOpts(S.fin)}</select></label><label>Moulding<select id="dm" data-act="dm">${mouldOpts(S.m)}</select></label></div>
  <div class="row2"><label>Gap between frames<input id="w_gap" type="number" inputmode="decimal" min="0" step="${u==='in'?.25:.5}" value="${toU(w.gap)}" data-act="w_gap"></label><label class="chk" style="align-self:end"><input type="checkbox" id="w_snap" data-act="w_snap"${w.snap?' checked':''}> Snap</label></div>
+ <div class="row2"><label>Eye level height<input id="w_eyeh" type="number" inputmode="decimal" min="0" step="${u==='in'?.5:1}" value="${toU(eyeH(w))}" data-act="w_eyeh"></label><label class="chk" style="align-self:end"><input type="checkbox" id="w_eye2" data-act="w_eye"${w.eye?' checked':''}> Show</label></div>
  ${['My sizes','Standard','Square'].filter(g=>groups[g]).map(g=>`<h3>${g}</h3><div class="lib">${groups[g].map(libItem).join('')}</div>`).join('')}
  <details id="addc"><summary>Add a size from your shop</summary>
   <label>Name<input id="c_n" placeholder="e.g. Poster frame"></label>
@@ -661,6 +665,7 @@ async function act(a,t,ev){
   case 'w_c':editW(w=>{w.C=t.checked?.06:null},false);break;
   case 'w_k':editW(w=>{w.K=t.checked?clamp((G.Fpx-34*IN*G.ppc)/G.NH,.02,.98):null},false);if(t.checked)toast('Drag the line on the wall to the top of your sofa, sideboard or bed.');break;
   case 'w_eye':editW(w=>{w.eye=t.checked},false);break;
+  case 'w_eyeh':if(!ok||v<=0)return;editW(w=>{w.eyeH=clamp(fromU(v),1,w.height)},false);break;
   case 'done':editW(w=>{w.ready=true},false);setupOn=false;render();break;
   case 'w_left':case 'w_right':{const s=sorted(),i=s.indexOf(cur()),j=i+(a==='w_left'?-1:1);if(j<0||j>=s.length)return;[s[i].order,s[j].order]=[s[j].order,s[i].order];save(s[i].id);save(s[j].id);renderHeader();break}
   case 'w_del':{const w=cur();if(walls.length<2)return;if(await ask(`Delete ${w.name}?`,{text:'The wall, its photo and all its layouts are removed. This can’t be undone.',ok:'Delete wall',danger:true})){walls=walls.filter(x=>x!==w);queue(w.id);wid=sorted()[0].id;sel=null;closePop();setupOn=false;render()}break}
@@ -713,7 +718,7 @@ $('#stage').addEventListener('pointermove',e=>{
   if(key==='L')v=Math.min(v,w.R-.05);if(key==='R')v=Math.max(v,w.L+.05);
   w[key]=v;calDrag.moved=true;
   if(key==='L'||key==='R')calDrag.el.style.left=v*r.width+'px';else calDrag.el.style.top=v*r.height+'px';
-  G=geo(w);k=G.ppc*sc;$('#dimL').style.width=G.L*r.width+'px';$('#dimR').style.width=(1-G.R)*r.width+'px';$('#eye').style.top=Y(148)+'px';drawFrames();return}
+  G=geo(w);k=G.ppc*sc;$('#dimL').style.width=G.L*r.width+'px';$('#dimR').style.width=(1-G.R)*r.width+'px';$('#eye').style.top=Y(eyeH(cur()))+'px';drawFrames();return}
  if(!drag)return;
  const p=ptFrom(e.clientX,e.clientY),dx=p.x-drag.sx,dy=p.y-drag.sy;
  if(!drag.moved&&Math.hypot(dx*k,dy*k)<4)return;
