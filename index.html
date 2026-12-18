@@ -121,13 +121,6 @@ body.setup .fr{opacity:.3;pointer-events:none}
 .cl.h span{left:12px;top:-12px}
 .ghost-fr{position:fixed;pointer-events:none;z-index:20;background:#1f1e1c;box-shadow:0 8px 24px rgba(0,0,0,.4);opacity:.85;border:3px solid #fff}
 
-#stats{display:flex;gap:8px 36px;padding-top:16px;align-items:flex-end}
-#stats div{display:flex;flex-direction:column;gap:4px}
-#stats b{font-size:24px;font-weight:540;line-height:1.1;letter-spacing:-.26px}
-#stats span{font:400 12px/1 var(--font-mono);letter-spacing:.6px;text-transform:uppercase;color:rgba(255,255,255,.62)}
-#stats .warn b{color:var(--warn)}
-#stats .bad b{color:#ff6b6b}
-
 /* Side panel */
 aside{background:var(--bg);border-left:1px solid var(--border);min-height:0;overflow:auto}
 #pane{padding:24px 24px 32px;display:flex;flex-direction:column;gap:14px}
@@ -205,7 +198,6 @@ dialog .btns{justify-content:flex-end;margin-top:18px}
   <div id="bar">
    <div class="grp" id="laygrp">
     <select id="laysel" aria-label="Layout"></select>
-    <button id="l_new">Copy layout</button>
     <button id="l_ren">Rename</button>
     <button id="l_del">Delete</button>
    </div>
@@ -222,7 +214,6 @@ dialog .btns{justify-content:flex-end;margin-top:18px}
     <div id="calib" hidden></div>
    </div>
   </div>
-  <div id="stats"></div>
  </section>
  <aside><div id="pane"></div></aside>
 </main>
@@ -452,7 +443,7 @@ function render(){renderHeader();drawStage();renderSide();if(popId&&selF()&&!inS
 function renderHeader(){
  const w=cur(),su=inSetup();
  $('#walls').innerHTML=sorted().map(x=>`<button data-w="${esc(x.id)}" aria-current="${x.id===w.id}">${esc(x.name)}</button>`).join('')+'<button data-w="+" class="ghost">Add wall</button>';
- $('#laysel').innerHTML=w.layouts.map(l=>`<option value="${esc(l.id)}"${l.id===w.cur?' selected':''}>${esc(l.name)} · ${l.frames.length} ${l.frames.length===1?'frame':'frames'}</option>`).join('');
+ $('#laysel').innerHTML=w.layouts.map(l=>`<option value="${esc(l.id)}"${l.id===w.cur?' selected':''}>${esc(l.name)}</option>`).join('');
  $('#l_del').disabled=w.layouts.length<2;
  $('#laygrp').hidden=su;$('#editwall').hidden=su;
  const n=$('#setupnote');n.hidden=!su;n.textContent=`Setting up ${w.name}. Finish the steps on the right, then place frames.`;
@@ -488,7 +479,6 @@ function drawFrames(){
   else{const fs=Math.min(15,o.w*k/5);if(fs>=9){const t=document.createElement('span');t.style.fontSize=fs+'px';t.textContent=sz(f.w,f.h);op.appendChild(t)}}
   p.appendChild(op);el.appendChild(p);place(el,f);box.appendChild(el);
  });
- drawStats(pr);
 }
 function drawCalib(){
  const c=$('#calib'),su=inSetup();c.hidden=!su;if(!su||calDrag)return;
@@ -498,15 +488,6 @@ function drawCalib(){
  ls.forEach(([key,dir,v,label])=>{const el=document.createElement('div');el.className='cl '+dir;el.dataset.k=key;
   if(dir==='v')el.style.left=v*SW+'px';else el.style.top=v*SH+'px';
   const s=document.createElement('span');s.textContent=label;el.appendChild(s);c.appendChild(el)});
-}
-function drawStats(pr){
- const w=cur(),fs=layout().frames,n=fs.length;
- const wallH=Math.max(1,G.ceil-(w.K!=null?G.keep:0));
- const area=fs.reduce((s,f)=>{const o=outer(f);return s+o.W*o.H},0),cov=Math.round(area/(w.width*wallH)*100);
- let ctr=null;if(n){const rs=fs.map(rect);ctr=(Math.max(...rs.map(r=>r.t))+Math.min(...rs.map(r=>r.b)))/2}
- const cost=fs.reduce((s,f)=>s+(+f.price||0),0),np=Object.keys(pr).length;
- const warn=ctr!=null&&cov<40&&(ctr<142||ctr>156);
- $('#stats').innerHTML=`<div><b>${n}</b><span>frames</span></div><div><b>${cov}%</b><span>of wall covered</span></div><div class="${warn?'warn':''}"><b>${ctr!=null?fmt(ctr):'—'}</b><span>centre height (aim ${U()==='in'?'57–60″':'145–152 cm'})</span></div><div><b>${cost?money(cost):'—'}</b><span>frame cost</span></div><div class="${np?'bad':''}"><b>${np}</b><span>${np===1?'frame with a problem':'frames with problems'}</span></div>`;
 }
 
 /* ---------- sidebar: setup or library ---------- */
@@ -526,7 +507,7 @@ function paneSetup(){
   ${!photo&&w.photo?'<button class="ghost" data-act="w_usephoto">Go back to my photo</button>':''}
  </div>
  <div class="step"><h3>2. ${photo?'Mark the wall and type its width':'Wall size'}</h3>
-  ${photo?'<p class="hint">Drag the blue lines on the photo onto the wall’s left and right edges and the floor.</p>':''}
+  ${photo?'<p class="hint">Drag the lines on the photo onto the wall’s left and right edges and the floor.</p>':''}
   <div class="row2"><label>Width (${u==='in'?'inches':'cm'})${num('w_width',w.width,'w_width')}</label>${photo?'':`<label>Height (${u==='in'?'inches':'cm'})${num('w_height',w.height,'w_height')}</label>`}</div>
   ${photo&&!w.wset?'<p class="hint" style="color:var(--bad-ink)">Measure the wall from edge to edge and type the width here.</p>':''}
   ${photo?'':`<label class="chk">Wall colour <input type="color" id="w_color" data-act="w_color" value="${w.color}"></label>`}
@@ -682,7 +663,6 @@ $('#walls').addEventListener('click',e=>{const b=e.target.closest('button[data-w
  else wid=b.dataset.w;
  render()});
 $('#laysel').addEventListener('change',e=>{const w=cur();if(!w.layouts.some(l=>l.id===e.target.value))return;w.cur=e.target.value;sel=null;closePop();save();render()});
-$('#l_new').addEventListener('click',()=>{const w=cur(),b=snapshot(),l=layout(),n={id:'l-'+rid(),name:'Layout '+String.fromCharCode(65+w.layouts.length%26),frames:JSON.parse(JSON.stringify(l.frames)).map(f=>({...f,id:'f-'+rid()}))};w.layouts.push(n);w.cur=n.id;sel=null;closePop();pushHist(b);save();render();toast(`Made ${n.name}, a copy you can rearrange.`)});
 $('#l_ren').addEventListener('click',async()=>{const n=await ask('Rename layout',{value:layout().name,ok:'Rename'});if(n){const b=snapshot();layout().name=n;pushHist(b);save();renderHeader()}});
 $('#l_del').addEventListener('click',async()=>{const w=cur(),l=layout();if(w.layouts.length<2)return;if(await ask(`Delete ${l.name}?`,{text:`Its ${l.frames.length} frames go with it. Undo brings it back during this visit.`,ok:'Delete',danger:true})){const b=snapshot();w.layouts=w.layouts.filter(x=>x!==l);w.cur=w.layouts[0].id;sel=null;closePop();pushHist(b);save();render()}});
 $('#editwall').addEventListener('click',()=>{setupOn=true;sel=null;closePop();render()});
